@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ultimate Multiplayer Tag</title>
+<style>
+  body {
+    margin: 0;
+    background: linear-gradient(to bottom, #4facfe, #00f2fe);
+    font-family: sans-serif;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    margin: auto;
+    background: #222;
+    border: 3px solid #fff;
+  }
+  #ui {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    color: white;
+    font-size: 18px;
+  }
+</style>
+</head>
+<body>
+<div id="ui">Players: 1 | Buff: None</div>
+<canvas id="gameCanvas" width="800" height="600"></canvas>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let players = [];
+let buffs = [];
+let maps = [
+  { name: "Grassland", color: "#3cb371" },
+  { name: "Desert", color: "#edc9af" },
+  { name: "Neon City", color: "#1a1a1a" }
+];
+let currentMap = maps[0];
+
+// Player object
+class Player {
+  constructor(id, color, x, y) {
+    this.id = id;
+    this.color = color;
+    this.x = x;
+    this.y = y;
+    this.speed = 3;
+    this.isIt = false;
+  }
+  draw() {
+    ctx.fillStyle = this.color;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, 20, 0, Math.PI * 2);
+    ctx.fill();
+    if (this.isIt) {
+      ctx.strokeStyle = "red";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+  }
+  move(keys) {
+    if (keys['ArrowUp']) this.y -= this.speed;
+    if (keys['ArrowDown']) this.y += this.speed;
+    if (keys['ArrowLeft']) this.x -= this.speed;
+    if (keys['ArrowRight']) this.x += this.speed;
+  }
+}
+
+// Buff object
+class Buff {
+  constructor(type, x, y) {
+    this.type = type;
+    this.x = x;
+    this.y = y;
+  }
+  draw() {
+    ctx.fillStyle = this.type === "speed" ? "yellow" : "blue";
+    ctx.fillRect(this.x - 10, this.y - 10, 20, 20);
+  }
+}
+
+// Init players
+function initPlayers(count) {
+  players = [];
+  for (let i = 0; i < count; i++) {
+    players.push(new Player(i, `hsl(${i*90}, 70%, 50%)`, 100 + i*100, 100));
+  }
+  players[0].isIt = true;
+}
+
+// Collision check
+function checkTag() {
+  players.forEach(p => {
+    players.forEach(other => {
+      if (p !== other && p.isIt) {
+        let dx = p.x - other.x;
+        let dy = p.y - other.y;
+        if (Math.sqrt(dx*dx + dy*dy) < 40) {
+          other.isIt = true;
+          p.isIt = false;
+        }
+      }
+    });
+  });
+}
+
+// Buff pickup
+function checkBuffPickup() {
+  players.forEach(p => {
+    buffs.forEach((b, index) => {
+      let dx = p.x - b.x;
+      let dy = p.y - b.y;
+      if (Math.sqrt(dx*dx + dy*dy) < 30) {
+        if (b.type === "speed") p.speed += 1;
+        buffs.splice(index, 1);
+      }
+    });
+  });
+}
+
+// Game loop
+let keys = {};
+window.addEventListener('keydown', e => keys[e.key] = true);
+window.addEventListener('keyup', e => keys[e.key] = false);
+
+function gameLoop()
